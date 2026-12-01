@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from app.core.database import create_db_engine, create_session_factory
+from app.core.database import create_db_engine, create_session_factory, normalize_database_url
 from app.core.migrations import get_applied_migrations, run_migrations
 from app.ingestion.repository import MeasurementRepository
 from app.ingestion.schemas import (
@@ -125,3 +125,19 @@ def test_repository_persists_provenance_and_deduplicates_repeated_ingestion(
         assert latest_run["records_inserted"] == 2
     finally:
         engine.dispose()
+
+
+def test_normalize_database_url_maps_render_postgres_schemes() -> None:
+    assert (
+        normalize_database_url("postgres://user:pass@dpg-123.oregon-postgres.render.com/airscope")
+        == "postgresql+psycopg://user:pass@dpg-123.oregon-postgres.render.com/airscope"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host:5432/airscope")
+        == "postgresql+psycopg://user:pass@host:5432/airscope"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host:5432/airscope")
+        == "postgresql+psycopg://user:pass@host:5432/airscope"
+    )
+    assert normalize_database_url("sqlite:///./data/airscope.db") == "sqlite:///./data/airscope.db"

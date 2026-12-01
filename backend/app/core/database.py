@@ -278,19 +278,35 @@ class ResearchRunMeasurementModel(Base):
     seq_idx: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize provider PostgreSQL URLs to SQLAlchemy's psycopg v3 dialect."""
+    cleaned = database_url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned.removeprefix("postgres://")
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned.removeprefix("postgresql://")
+    return cleaned
+
+
 def create_db_engine(database_url: str) -> Engine:
     """Create a SQLAlchemy engine for SQLite or PostgreSQL, ensuring SQLite paths exist."""
+    normalized_url = normalize_database_url(database_url)
     connect_args: dict[str, Any] = {}
-    if database_url.startswith("sqlite"):
+    if normalized_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
-        raw_path = database_url.removeprefix("sqlite:///")
+        raw_path = normalized_url.removeprefix("sqlite:///")
         if raw_path and raw_path != ":memory:":
             db_file = Path(raw_path)
             db_file.parent.mkdir(parents=True, exist_ok=True)
 
-    engine = create_engine(database_url, connect_args=connect_args, future=True)
+    engine = create_engine(
+        normalized_url,
+        connect_args=connect_args,
+        pool_pre_ping=not normalized_url.startswith("sqlite"),
+        future=True,
+    )
 
-    if database_url.startswith("sqlite"):
+    if normalized_url.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection: Any, _connection_record: Any) -> None:
