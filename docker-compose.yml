@@ -1,0 +1,53 @@
+# AirScope Lab — Local & Cost-Conscious Container Stack
+# Default stack runs backend (SQLite + local cache) + frontend.
+# Enable optional PostgreSQL with: docker compose --profile postgres up
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: airscope-backend
+    env_file:
+      - .env
+    environment:
+      AIRSCOPE_ENV: ${AIRSCOPE_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/airscope.db}
+      CACHE_DIR: /app/data/cache
+    ports:
+      - "8000:8000"
+    volumes:
+      - airscope_data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: airscope-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: airscope-postgres
+    profiles:
+      - postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-airscope}
+      POSTGRES_USER: ${POSTGRES_USER:-airscope}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_locally}
+    ports:
+      - "5432:5432"
+    volumes:
+      - airscope_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  airscope_data:
+  airscope_pgdata:

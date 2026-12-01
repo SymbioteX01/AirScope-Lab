@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f5f7f9;
+  --bg-panel: #ffffff;
+  --bg-surface: #eef2f6;
+  --border-subtle: #d8e0e8;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --accent-cyan: #0e7490;
+  --accent-green: #047857;
+}
+
+.dark {
+  --bg-canvas: #101317;
+  --bg-panel: #090b0e;
+  --bg-surface: #171b22;
+  --border-subtle: #252b36;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-cyan: #22d3ee;
+  --accent-green: #34d399;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scientific structural grid backdrop for header/canvas accents */
+.sci-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
